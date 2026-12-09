@@ -149,6 +149,37 @@ button.rowi:active{background:var(--fill)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem;color:var(--muted);margin:-6px 4px 18px}
 .stats b{color:var(--fg);font-variant-numeric:tabular-nums}
 
+/* Stock */
+.stsum{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 18px}
+.stq{display:flex;align-items:center;gap:6px;flex:none}
+.stq button{width:34px;height:34px;border-radius:50%;background:var(--fill);font-size:1.25rem;line-height:1;display:grid;place-items:center;font-weight:600}
+.stq button:disabled{opacity:.35}
+.stq b{min-width:30px;text-align:center;font-size:1.12rem;font-variant-numeric:tabular-nums}
+.stq b.low{color:var(--orange)} .stq b.zero{color:var(--red)}
+.stbar{height:4px;border-radius:2px;background:var(--fill);margin-top:6px;overflow:hidden;max-width:180px}
+.stbar i{display:block;height:100%;background:var(--green);border-radius:2px}
+.stbar i.low{background:var(--orange)} .stbar i.zero{background:var(--red)}
+.stsz{display:inline-block;font-variant-numeric:tabular-nums;font-weight:600;background:var(--fill);border-radius:6px;padding:1px 7px;margin-left:6px;font-size:.84rem}
+.stord{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px}
+.stord input{width:84px;border:1px solid var(--sep);border-radius:9px;padding:9px 10px;background:var(--card);font-size:16px;text-align:center}
+.stmat{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.stway{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:.8rem;font-weight:600;color:var(--blue);background:var(--blue-s);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.stway svg{width:13px;height:13px}
+.t:has(.stway),.t:has(.stsz){white-space:normal;overflow:visible;text-overflow:clip;line-height:1.7}
+.stfoto{background:radial-gradient(120% 90% at 50% 20%,#FFFFFF 0%,#EEF0F3 70%,#E3E6EA 100%);border-radius:14px;overflow:hidden;margin-bottom:12px;position:relative}
+.stfoto svg{display:block;width:100%;height:auto}
+.stloja{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:8px 12px;margin:-4px 0 22px}
+.stloja img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:8px;flex:none}
+.stloja span{font-size:.82rem;color:var(--muted)}
+.stico{width:46px;height:18px;flex:none;margin-right:2px;vertical-align:middle}
+.stspec{text-align:center;margin:0 0 22px}
+.stspec b{display:block;font-size:1.5rem;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.stspec span{font-size:.8rem;color:var(--muted)}
+.stdraw{width:100%;height:120px;color:#1C1C1E}
+.tabbar .bdg{position:relative}
+.tabbar .bdg em{position:absolute;top:-3px;right:-9px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font:600 .62rem/16px var(--font);font-style:normal}
+.seg.main em{display:inline-block;margin-left:6px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font:600 .68rem/17px var(--font);font-style:normal}
+
 /* Barra inferior (telemóvel) */
 .tabbar{display:none}
 .tabbar button{display:grid;justify-items:center;gap:2px;font-size:.66rem;color:var(--muted);font-weight:500;padding:4px 0}
@@ -413,6 +444,42 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 
 /* ======================= Dados ======================= */
 let JOBS=[];
+/* ======================= Stock (brocas e discos) =======================
+   Fica em cfg.stock no servidor (guardarCfg), com cópia neste aparelho.
+   Cada artigo: {id,g:grupo,n:nome,d:descrição,q:quantidade,min:mínimo,e:quem mudou,w:quando} */
+/* Medidas: tabelas DEPRAG para a W52/D52 (Exceed Mill): Ø ponta × corte × total × haste, em mm.
+   Quantidades: Milner, 8 dez 2026. Encomendas a caminho: AliExpress (5 e 8 dez 2026). */
+const IMG_CDN="https://cdn.shopify.com/s/files/1/0427/5283/5743/files/";
+const ST_IMG={zr:IMG_CDN+"DEPRAG-DC.jpg?v=1736739307",pm:IMG_CDN+"DEPRAG4mmShankPMMATools.webp?v=1746749729",
+  roto:IMG_CDN+"DEPRAG6mmShankMetalTools_a74a4135-d040-4519-bb58-b0e85516c2d9.webp?v=1745220094",torus:IMG_CDN+"DEPRAG6mmShankMetalToolsTorus_700da003-b315-4b03-9360-4069519853ce.webp?v=1745220094",
+  drill:IMG_CDN+"DEPRAG6mmShankMetalToolsDrill_772df4cd-7e14-4eb9-8636-517f404dfd25.webp?v=1745220094",flat:IMG_CDN+"DEPRAG6mmShankMetalToolsFlat_7b8d6359-38e2-4fd1-970d-3455cbe0e88b.webp?v=1745220094",
+  dis:IMG_CDN+"DEPRAG-Glass-Ceramic-Grinder.jpg?v=1736755068"};
+const STOCK_SEED=()=>{const b=[],m=(h,mat,l)=>l.forEach(([t,dia,tp,l1,q,img,ref,enc])=>b.push({id:"b"+h+t,h,mat,n:t,dia,tp,l1,lt:50,q,min:2,img,ref,d:"",...(enc?{enc}:{})}));
+  m(4,"Zircónia",[["T1",2.0,"Roto",20,11,"zr","DC D4×2.0mm"],["T2",1.0,"Roto",20,0,"zr","DC D4×1.0mm",{q:4,em:"2026-12-05",por:"AliExpress"}],["T3",0.6,"Roto",15,0,"zr","0.6-Zirconia DC",{q:5,em:"2026-12-08",por:"AliExpress"}],["T4",1.5,"Flat",20,8,"zr","DC D4×1.5mm Flat"],["T5",0.3,"Roto",6,12,"zr","DC D4×0.3mm"]]);
+  m(4,"PMMA",[["T6",2.0,"Roto",20,10,"pm","2.0-PMMA NC"],["T7",1.0,"Roto",20,0,"pm","1.0-PMMA NC",{q:5,em:"2026-12-08",por:"AliExpress"}],["T8",0.6,"Roto",10,5,"pm","0.6-PMMA NC"],["T9",1.5,"Flat",20,1,"pm","1.5-PMMA NC Flat"]]);
+  m(6,"Titânio",[["T1",3.0,"Roto",14,4,"roto"],["T2",2.0,"Roto",12.5,2,"roto"],["T3",1.5,"Roto",8,7,"roto"],["T4",1.0,"Roto",8,9,"roto"],["T5",0.5,"Roto",4,8,"roto"],["T6",2.0,"Torus",16,9,"torus"],["T7",1.5,"Torus",16,5,"torus"],["T8",1.5,"Torus",6,7,"torus"],["T9",2.5,"Drill",16,7,"drill"],["T10",1.5,"Drill",16,6,"drill"],["T11",2.0,"Flat",6,6,"flat"],["T12",1.0,"Flat",6,7,"flat"],["T13",2.0,"Flat",6,7,"flat"]]);
+  b.filter(a=>a.mat==="Titânio").forEach(a=>a.ref=`${a.n}-${a.dia.toFixed(1)}mm(${a.tp})`);
+  return {v:3,brocas:b,discos:[],resinas:[],ini:"2026-12-08",w:0,seed:true}};
+const ST_MATS={brocas:["Zircónia","PMMA","Titânio","Dissilicato"],discos:["Zircónia","PMMA","Titânio","Outro"],resinas:["Modelos","Provisórios","Goteiras","Gengiva","Outra"]};
+const ST_TXT={brocas:["broca","Adicionar broca","Nova broca","Broca","esta broca","uma broca é usada ou partida"],discos:["disco","Adicionar disco","Novo disco","Disco","este disco","um disco é usado"],resinas:["resina","Adicionar resina","Nova resina","Resina","esta resina","um frasco é aberto"]};
+const ST_TIPOS=["Roto","Flat","Torus","Drill","Outro"];
+const nf=x=>(typeof x==="number"||/^[\d.]+$/.test(String(x))?Number(x).toFixed(1):String(x)).replace(".",",");
+let STOCK=(()=>{try{const c=JSON.parse(store.get("xl-stock2")||"null");if(c&&c.brocas)return {resinas:[],pend:[],...c,cache:true}}catch(e){}return {brocas:[],discos:[],resinas:[],pend:[],vazio:true}})();
+/* Servidor do stock: Supabase (como o ponto, débitos e faturas). Entra com o mesmo código do Executive Lab. */
+const STS={url:"https://piudosbhockofrtiieig.supabase.co/functions/v1/stock",tok:store.get("xl-sttok")||"",ocupado:0,erro:"",
+  async pedir(fn,payload){const r=await fetch(this.url,{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({fn,payload,token:this.tok})}).then(x=>x.json());return r},
+  async entrar(){if(!SRV.pin)throw new Error("Sem sessão");const r=await this.pedir("login",{code:SRV.pin,aparelho:(navigator.userAgent.match(/\(([^)]+)\)/)||[])[1]||""});if(!r.ok)throw new Error(r.erro||"Não consegui entrar no stock");this.tok=r.r.token;store.set("xl-sttok",this.tok)},
+  async chamar(fn,payload){if(!this.tok)await this.entrar();let r=await this.pedir(fn,payload);if(!r.ok&&r.auth){await this.entrar();r=await this.pedir(fn,payload)}if(!r.ok)throw new Error(r.erro||"Erro no stock");return r.r}};
+function stockAplicar(d){STOCK={brocas:d.brocas||[],discos:d.discos||[],resinas:d.resinas||[],pend:d.pend||[]};STS.erro="";try{store.set("xl-stock2",JSON.stringify(STOCK))}catch(e){}}
+async function stockSync(silencioso){if(!admin()||STS.ocupado)return;try{stockAplicar(await STS.chamar("ler",{}));if(state.user&&(!state.sheet||!silencioso))render()}catch(e){STS.erro=e.message;if(state.view==="stock"&&!silencioso)render()}}
+async function stockAcao(fn,payload,msg){STS.ocupado++;try{const d=await STS.chamar(fn,payload);STS.ocupado--;stockAplicar(d);if(msg)toast(msg);render();return true}catch(e){STS.ocupado--;toast(e.message||"Não foi possível guardar.");stockSync();return false}}
+const STK={sub:["discos","resinas"].includes(store.get("xl-stsub"))?store.get("xl-stsub"):"brocas",edit:null};
+const stNivel=a=>a.q<=0?"zero":a.q<=(a.min||0)?"low":"ok";
+const stAlertas=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[])].filter(a=>stNivel(a)!=="ok"&&!a.enc);
+const stEntregues=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[])].filter(a=>a.enc&&a.enc.estado==="entregue");
+const stCaminho=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[])].filter(a=>a.enc);
+function stockCopia(){}
+function stockMudou(){}
 /* ======================= Servidor (Apps Script) ======================= */
 const SERVIDOR="https://script.google.com/macros/s/AKfycbzUW36ofn8AVZ8rtA3K7eX3gBo5Th1MATJmUqMd3RWzCNSQrputj48YSdIeT69IBl7u/exec";
 const API=(fn,...args)=>fetch(SERVIDOR,{method:"POST",body:JSON.stringify({fn,args}),redirect:"follow"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(o=>{if(!o.ok)throw new Error(o.erro||"Erro no servidor");return o.r});
@@ -440,7 +507,7 @@ async function gravar(){
   if(SRV.dirty.size) setTimeout(gravar,4000);
 }
 async function atualizar(){
-  if(!SRV.pin||SRV.dirty.size||SRV.saving||state.sheet==="novo") return;
+  if(!SRV.pin||SRV.dirty.size||SRV.cfgDirty||SRV.saving||state.sheet==="novo") return;
   try{const r=await API("dados",SRV.pin,SRV.rev);if(r.ok&&!r.igual&&!SRV.dirty.size){const aberto=state.sheet,antes=JOBS;carregar(r.dados);try{novidades(antes,JOBS)}catch(e){}if(state.user)render();state.sheet=aberto}}catch(e){}
 }
 function novidades(antes,depois){
@@ -451,6 +518,7 @@ function novidades(antes,depois){
   if(avisos.length){toast(avisos.length>1?avisos.length+" novidades · "+avisos[0]:avisos[0]);try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
 }
 setInterval(()=>{if(!document.hidden)atualizar()},8000);
+setInterval(()=>{if(!document.hidden&&state.user&&state.view==="stock"&&!state.sheet)stockSync(true)},30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)atualizar()});
 function fotoSrc(id){
   if(String(id).startsWith("data:")) return id;
@@ -606,6 +674,7 @@ const I={
   left:'<path d="M15 5l-7 7 7 7"/>', right:'<path d="M9 5l7 7-7 7"/>', search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   today:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15h5"/>',
   cam:'<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  box:'<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
 };
 const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]??I[""]}</svg>`;
 const tag=e=>`<span class="tag tag-${e.t}">${ico(e.ic)}${esc(e.l)}</span>`;
@@ -642,7 +711,7 @@ async function pinKey(k){
   entrar(pin,r,false);
 }
 function entrar(cred,r,bio){
-  SRV.pin=cred; carregar(r.dados);
+  if(SRV.pin!==cred){STS.tok="";store.del("xl-sttok")} SRV.pin=cred; carregar(r.dados); setTimeout(()=>stockSync(true),300);
   state.user={...r.user}; if(!state.clinic&&r.user.clinica&&r.user.r!=="lab"){state.clinic=r.user.clinica;store.set("xl-clinic",state.clinic)}
   state.cfilter=lab()?"todas":(state.clinic||"todas");
   if(!lab()&&!state.clinic){state.sheet="ajustes"}
@@ -697,6 +766,8 @@ function render(){
       body+=`<div class="group"><div class="gh"><span>${F.n}</span><button class="link" data-filter="">Mostrar tudo</button></div><div class="list">${js.length?js.map(j=>jobRow(j,{accept:lab()&&j.st==="novo",conf:lab()&&state.filter==="confirmar"})).join(""):`<div class="empty">Nada aqui</div>`}</div></div>${bulk}`;
     } else {
       const al=alertas();
+      if(admin()){const se=stEntregues(); if(se.length) body+=group("Stock · encomendas entregues",`<button class="rowi" data-view="stock"><span class="aic tag-ok">${ico("ok")}</span><span class="main"><div class="t">Chegaram encomendas: ${se.length}</div><div class="s">${esc(se.map(stNome).join(", "))} · confirme quantas vieram</div></span><span class="chev">›</span></button>`);}
+      if(admin()){const sa=stAlertas(); if(sa.length){const z=sa.filter(a=>a.q<=0).length; body+=group("Stock",`<button class="rowi" data-view="stock"><span class="aic tag-${z?"crit":"warn"}">${ico("box")}</span><span class="main"><div class="t">${z?`${z} ${z===1?"artigo esgotado":"artigos esgotados"}`:""}${z&&sa.length>z?" · ":""}${sa.length>z?`${sa.length-z} abaixo do mínimo`:""} · por encomendar</div><div class="s">${esc(sa.slice(0,6).map(stNome).join(", "))}${sa.length>6?"…":""}</div></span><span class="chev">›</span></button>`)}}
       const ap=aprovacoes();
       if(!lab()){ body+=hojeHtml(); body+=amanhaHtml(); }
       if(ap.length) body+=group(`Para aprovar · ${esc(state.user.n)}`,ap.map(({j,e})=>`<div class="rowi"><span class="aic tag-new">${ico("new")}</span><button class="main" data-open="${j.id}" style="text-align:left"><div class="t">${esc(e.n)} feito · ${esc(j.u)}</div><div class="s">${esc(tipoTxt(j))} · feito a ${fmtS(e.feitoEm)}</div></button><span style="display:flex;gap:6px;flex:none"><button class="pill green" data-etap="ok" data-id="${j.id}" data-i="${e.i}">Aprovar</button><button class="pill ghost" data-etap="skip" data-id="${j.id}" data-i="${e.i}">Dispensar</button></span></div>`).join(""),ap.length);
@@ -713,6 +784,7 @@ function render(){
       body+=`<div class="key"><span><i class="av-A"></i>Aveiro</span><span><i class="av-F"></i>Faíscas</span><span><span class="fase">Prova</span> consulta de prova</span></div>`;
     }
   } else if(state.view==="calendario") body+=calHtml();
+  else if(state.view==="stock"&&admin()) body+=stockHtml();
   else body+=histHtml();
 
   $("#app").innerHTML=`<main class="wrap v-${state.view}">
@@ -722,16 +794,135 @@ function render(){
     </div>
     <h1>${lab()?"Laboratório":"Executive Lab"}</h1>
     <p class="sub">${lab()?"Trabalhos da Jesus Mar Couto":"Pedidos ao Executive Dental Lab"} </p>
-    <div class="seg main" role="group">${[["trabalhos","Trabalhos"],["calendario","Calendário"],["historico","Histórico"]].map(([k,n])=>`<button data-view="${k}" aria-pressed="${state.view===k}">${n}</button>`).join("")}</div>
+    <div class="seg main" role="group">${[["trabalhos","Trabalhos"],["calendario","Calendário"],["historico","Histórico"],...(admin()?[["stock","Stock"]]:[])].map(([k,n])=>`<button data-view="${k}" aria-pressed="${state.view===k}">${n}${k==="stock"&&stAlertas().length?`<em>${stAlertas().length}</em>`:""}</button>`).join("")}</div>
     ${body}
     <nav class="tabbar" aria-label="Navegação">
       <button data-view="trabalhos" aria-pressed="${state.view==="trabalhos"}">${ico("list")}Trabalhos</button>
       <button data-view="calendario" aria-pressed="${state.view==="calendario"}">${ico("cal")}Calendário</button>
       ${lab()?"":`<button data-act="novo" aria-label="Novo pedido"><span class="pl">${ico("plus")}</span>Novo</button>`}
       <button data-view="historico" aria-pressed="${state.view==="historico"}">${ico("hist")}Histórico</button>
+      ${admin()?`<button data-view="stock" aria-pressed="${state.view==="stock"}"><span class="bdg">${ico("box")}${stAlertas().length?`<em>${stAlertas().length}</em>`:""}</span>Stock</button>`:""}
     </nav></main>`;
   if(state.view==="historico"){const q=$("#hq");if(q){q.oninput=()=>{state.hq=q.value;state.hmax=60;const pos=q.selectionStart;render();const n=$("#hq");n.focus();n.setSelectionRange(pos,pos)}}}
   renderSheet();
+}
+
+/* ----- Stock ----- */
+const stTodos=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[])];
+const stTam=a=>STOCK.brocas.includes(a)?`Ø ${nf(a.dia)}`:(STOCK.discos.includes(a)?(a.esp?a.esp+" mm":""):(a.esp||""));
+const nm=x=>String(x).replace(".",",");
+const stSpec=a=>`Ø${nf(a.dia)} × ${nm(a.l1||"?")} × ${nm(a.lt||50)} × ${a.h}`;
+const stNome=a=>STOCK.brocas.includes(a)?`${a.n} ${a.mat} Ø ${nf(a.dia)}`:`${a.n}${a.esp?" "+a.esp+" mm":""}`;
+STK.subDe=a=>STOCK.brocas.includes(a)?"brocas":STOCK.discos.includes(a)?"discos":"resinas";
+const stWay=a=>a.enc?`<span class="stway"${a.enc.estado==="entregue"?' style="color:var(--green);background:var(--green-s)"':""}>${ico(a.enc.estado==="entregue"?"ok":"new")}${a.enc.q} ${a.enc.estado==="entregue"?"entregue · confirmar":a.enc.estado==="enviado"?"enviadas":"a caminho"}</span>`:"";
+function stLinha(a){const n=stNivel(a),mx=Math.max(a.min*3,a.q,1);
+  const est=n==="zero"?` <span class="tag tag-crit">Esgotado</span>`:n==="low"?` <span class="tag tag-warn">Pouco</span>`:"";
+  return `<div class="rowi"><button class="main" data-sedit="${a.id}" style="text-align:left;min-width:0">${STK.subDe(a)==="brocas"?`<div class="t">${stMini(a)}${esc(a.n)}<span class="stsz">${esc(stTam(a))}</span>${a.enc?stWay(a):est}</div>${a.enc?`<div class="s">Encomendadas ${a.enc.q} · ${rel(String(a.enc.em).slice(0,10)).toLowerCase()}</div>`:""}`:`<div class="t" style="white-space:normal">${esc(a.n)}${a.enc?stWay(a):est}</div><div class="s">${esc([stTam(a),a.d].filter(Boolean).join(" · "))}${a.enc?`${stTam(a)||a.d?" · ":""}encomendadas ${a.enc.q} ${rel(String(a.enc.em).slice(0,10)).toLowerCase()}`:""}</div>`}<div class="stbar"><i class="${n}" style="width:${Math.min(100,Math.round(a.q/mx*100))}%"></i></div></button>
+    <span class="stq"><button data-sstep="-1" data-id="${a.id}" aria-label="Tirar uma" ${a.q<=0?"disabled":""}>−</button><b class="${n}">${a.q}</b><button data-sstep="1" data-id="${a.id}" aria-label="Acrescentar uma">+</button></span></div>`}
+/* Ilustração da broca, à escala do comprimento (o diâmetro é ampliado para se ver).
+   Haste em aço polido, parte de corte com a cor do revestimento: zircónia = diamante (grafite),
+   titânio = AlTiN (violeta escuro), PMMA = sem revestimento (aço), dissilicato = grão de diamante (dourado). */
+const ST_COR={"Zircónia":["#1B1E24","#5E6673","#2A2E35","#8C96A3"],"Titânio":["#231B2E","#7A6596","#2E2440","#A893C4"],"PMMA":["#8E959E","#F4F6F8","#A9B0B8","#FFFFFF"],"Dissilicato":["#6B5420","#D8B860","#7C6228","#F2DC94"]};
+const ST_ANEL={"Zircónia":"#2F6FD6","Titânio":"#8E44AD","PMMA":"#E0A100","Dissilicato":"#C0392B"};
+function stDesenho(a,mini){
+  const uid="g"+String(a.id||"x").replace(/\W/g,"")+(mini?"m":"");
+  const L=+a.lt||50, c1=Math.min(+a.l1||10,L*.6), hd=+a.h||4, d=Math.max(+a.dia||1,.3), tp=a.tp||"Roto";
+  const W=360,H=mini?60:170, x0=24, sx=(W-x0-30)/L, k=mini?3.2:6.2, y=mini?30:80;
+  const R=hd*k/2, r=Math.max(d*k/2,1.6), xt=x0+L*sx, xc=xt-c1*sx, xn=xc-Math.min(9,(xc-x0)*.12)*sx/1.2, xk=xn-(R-r)*1.1;
+  const c=ST_COR[a.mat]||ST_COR.PMMA, anel=ST_ANEL[a.mat]||"#888";
+  let tip;
+  if(tp==="Drill") tip=`M${xc} ${y-r}H${xt-r*1.4}L${xt} ${y}L${xt-r*1.4} ${y+r}H${xc}Z`;
+  else if(tp==="Flat") tip=`M${xc} ${y-r}H${xt-.6}Q${xt} ${y-r} ${xt} ${y-r+.6}V${y+r-.6}Q${xt} ${y+r} ${xt-.6} ${y+r}H${xc}Z`;
+  else if(tp==="Torus"){const q=Math.min(r*.55,3);tip=`M${xc} ${y-r}H${xt-q}Q${xt} ${y-r} ${xt} ${y-r+q}V${y+r-q}Q${xt} ${y+r} ${xt-q} ${y+r}H${xc}Z`}
+  else tip=`M${xc} ${y-r}H${xt-r}A${r} ${r} 0 0 1 ${xt-r} ${y+r}H${xc}Z`;
+  const flutes=[];const step=Math.max(r*1.25,3.2);for(let x=xc-r*2;x<xt+r;x+=step)flutes.push(`<path d="M${x} ${y+r+1}L${x+r*1.6} ${y-r-1}" />`);
+  const defs=`<defs>
+    <linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7D848D"/><stop offset=".22" stop-color="#F6F8FA"/><stop offset=".42" stop-color="#C9CED4"/><stop offset=".78" stop-color="#8F969F"/><stop offset="1" stop-color="#5D636B"/></linearGradient>
+    <linearGradient id="${uid}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".25" stop-color="${c[3]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>
+    <linearGradient id="${uid}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${anel}" stop-opacity=".75"/><stop offset=".3" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="${anel}"/><stop offset="1" stop-color="${anel}" stop-opacity=".8"/></linearGradient>
+    <clipPath id="${uid}k"><path d="${tip}"/></clipPath>
+    ${mini?"":`<filter id="${uid}f" x="-10%" y="-80%" width="120%" height="260%"><feGaussianBlur stdDeviation="4"/></filter>`}</defs>`;
+  const corpo=`<path d="M${x0+3} ${y-R}H${xk}L${xn} ${y-r}H${xc}V${y+r}H${xn}L${xk} ${y+R}H${x0+3}Q${x0} ${y+R} ${x0} ${y+R-3}V${y-R+3}Q${x0} ${y-R} ${x0+3} ${y-R}Z" fill="url(#${uid}s)"/>
+    <ellipse cx="${x0+1.2}" cy="${y}" rx="1.6" ry="${R-1}" fill="#A7ADB5"/>
+    <rect x="${x0+(xk-x0)*.58}" y="${y-R}" width="${Math.max(5,(xk-x0)*.09)}" height="${2*R}" fill="url(#${uid}r)"/>
+    <path d="${tip}" fill="url(#${uid}c)"/>
+    <g clip-path="url(#${uid}k)" stroke="#000" stroke-opacity="${a.mat==="PMMA"?.28:.45}" stroke-width="${Math.max(.8,r*.32)}" fill="none">${flutes.join("")}</g>
+    <path d="M${xc} ${y-r*.55}H${xt-r*.6}" stroke="#fff" stroke-opacity=".55" stroke-width="${Math.max(.6,r*.18)}" stroke-linecap="round" clip-path="url(#${uid}k)"/>`;
+  if(mini) return `<svg class="stico" viewBox="${xc-6} ${y-R-2} ${xt-xc+12} ${2*R+4}" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">${defs}${corpo}</svg>`;
+  const g="#8A8F98", yb=y+R+30, ya=y-Math.max(R,r)-18;
+  const cota=(x1,x2,yy,t)=>`<path d="M${x1} ${yy}H${x2}M${x1} ${yy-4}V${yy+4}M${x2} ${yy-4}V${yy+4}" stroke="${g}" stroke-width="1"/><text x="${(x1+x2)/2}" y="${yy-5}" text-anchor="middle">${t}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ilustração da broca ${esc(a.n)}">${defs}
+    <ellipse cx="${(x0+xt)/2}" cy="${y+R+10}" rx="${(xt-x0)/2}" ry="5" fill="#000" opacity=".16" filter="url(#${uid}f)"/>
+    ${corpo}
+    <g font-family="var(--font),-apple-system,sans-serif" font-size="10.5" fill="#5A5F67" font-weight="500">
+      ${cota(x0,xt,yb,`total ${nm(L)} mm`)}${cota(xc,xt,ya,`corte ${nm(+a.l1||c1)}`)}
+      <text x="${x0+(xk-x0)*.3}" y="${y-R-7}" text-anchor="middle">haste Ø${hd}</text>
+      <text x="${xt+4}" y="${y+3.5}" font-weight="700" fill="#1C1C1E">Ø${nf(d)}</text></g></svg>`;
+}
+function stMini(a){const uid="m"+String(a.id).replace(/\W/g,""),c=ST_COR[a.mat]||ST_COR.PMMA,d=+a.dia||1,h=Math.min(14,4.5+d*3),y=9,x1=14,x2=44,tp=a.tp||"Roto",r=h/2;
+  const tip=tp==="Drill"?`M${x1} ${y-r}H${x2-r}L${x2} ${y}L${x2-r} ${y+r}H${x1}Z`:tp==="Flat"||tp==="Torus"?`M${x1} ${y-r}H${x2-(tp==="Torus"?2:.5)}Q${x2} ${y-r} ${x2} ${y-r+(tp==="Torus"?2:.5)}V${y+r-(tp==="Torus"?2:.5)}Q${x2} ${y+r} ${x2-(tp==="Torus"?2:.5)} ${y+r}H${x1}Z`:`M${x1} ${y-r}H${x2-r}A${r} ${r} 0 0 1 ${x2-r} ${y+r}H${x1}Z`;
+  return `<svg class="stico" viewBox="0 0 46 18" aria-hidden="true"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".3" stop-color="${c[3]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A9099"/><stop offset=".35" stop-color="#F2F4F6"/><stop offset="1" stop-color="#6E747C"/></linearGradient></defs><rect x="0" y="${y-Math.min(r,3.2)}" width="${x1+1}" height="${Math.min(h,6.4)}" rx="1" fill="url(#${uid}s)"/><path d="${tip}" fill="url(#${uid})"/></svg>`}
+function stockHtml(){
+  const sub=STK.sub, L=STOCK[sub], br=sub==="brocas";
+  const segs=`<div class="seg" role="group" style="margin:0 0 16px">${[["brocas","Brocas"],["discos","Discos"],["resinas","Resinas"]].map(([k,n])=>{const c=(STOCK[k]||[]).filter(a=>stNivel(a)!=="ok"&&!a.enc).length;return `<button data-ssub="${k}" aria-pressed="${sub===k}">${n}${c?` · <span style="color:var(--red)">${c}</span>`:""}</button>`}).join("")}</div>`;
+  const falta=L.filter(a=>stNivel(a)!=="ok"&&!a.enc), cam=L.filter(a=>a.enc);
+  const sum=`<div class="stsum">${falta.length?`<span class="tag tag-crit">${ico("crit")}${falta.length} por encomendar</span>`:`<span class="tag tag-ok">${ico("ok")}Nada por encomendar</span>`}${cam.length?`<span class="tag tag-new">${ico("new")}${cam.length} a caminho</span>`:""}</div>`;
+  const rowsSimples=l=>l.map(a=>`<button class="rowi" data-sedit="${a.id}"><span class="aic tag-${a.enc?"new":a.q<=0?"crit":"warn"}">${ico(a.enc?"new":a.q<=0?"crit":"warn")}</span><span class="main"><div class="t">${esc(a.n)} · ${esc(a.mat||"")}<span class="stsz">${esc(stTam(a))}</span>${stWay(a)}</div><div class="s">${br?`${esc(stSpec(a))} mm · `:""}${a.enc?`encomendadas ${rel(String(a.enc.em).slice(0,10)).toLowerCase()} · toque quando chegar`:`tem ${a.q} · mínimo ${a.min}`}</div></span><span class="chev">›</span></button>`).join("");
+  let top="";
+  if(STS.erro) top+=`<div class="group"><div class="list"><div class="rowi"><span class="aic tag-crit">${ico("crit")}</span><span class="main"><div class="t">Sem ligação ao stock</div><div class="s">${esc(STS.erro)}</div></span><button class="pill" data-act="stsync">Tentar</button></div></div></div>`;
+  else if(STOCK.vazio) top+=`<div class="group"><div class="list"><div class="empty">A carregar o stock…</div></div></div>`;
+  const pend=STOCK.pend||[]; if(pend.length) top+=group("Encomendas por identificar",pend.map(e=>`<button class="rowi" data-sident="${e.id}"><span class="aic tag-new">${ico("new")}</span><span class="main"><div class="t">${esc(e.texto||"(sem nome)")} × ${e.q}</div><div class="s">${esc(e.fornecedor||"")} · ${fmtS(String(e.em).slice(0,10))} · toque para dizer qual é</div></span><span class="chev">›</span></button>`).join(""),pend.length);
+  if(falta.length) top+=group("Para encomendar",rowsSimples(falta),falta.length);
+  if(cam.length) top+=group("Encomendado, a caminho",rowsSimples(cam),cam.length);
+  const mats=[...ST_MATS[sub].filter(m=>L.some(a=>a.mat===m)),...[...new Set(L.map(a=>a.mat||"Outro"))].filter(m=>!ST_MATS[sub].includes(m))];
+  const ord=(a,b)=>(a.h||0)-(b.h||0)||(parseInt(String(a.n).replace(/\D/g,""))||0)-(parseInt(String(b.n).replace(/\D/g,""))||0)||String(a.n).localeCompare(b.n);
+  const lista=L.length?mats.map(m=>{const l=L.filter(a=>(a.mat||"Outro")===m).sort(ord),hs=[...new Set(l.map(a=>a.h))];
+      return group(`${esc(m)}${br?` · haste ${hs.join(" e ")}`:""}`,l.map(stLinha).join(""),`${l.reduce((t,a)=>t+a.q,0)} un.`)}).join("")
+    :`<div class="group"><div class="list"><div class="empty">Ainda não há ${sub==="discos"?"discos":"resinas"} registados</div></div></div>`;
+  return `${segs}${sum}${top}${lista}<div class="btns"><button class="btn" data-act="stnovo">${ST_TXT[sub][1]}</button></div>
+    <p class="foot" style="margin:-14px 0 22px">Toque em − quando ${ST_TXT[sub][5]} e em + para acertar. Para encomendar, toque no artigo e marque «Encomendado» com a quantidade; quando chegar, toque em «Chegou» e a quantidade entra no stock.${br?" Toque numa broca para ver a foto e a medida completa (Ø ponta × corte × total × haste), útil quando a loja não usa o mesmo nome. As medidas seguem as tabelas DEPRAG para a W52/D52.":""}</p>`;
+}
+function stockSheet(ov){ stockSheet0(ov); }
+function stockIdentSheet(ov){const e=(STOCK.pend||[]).find(x=>x.id===STK.ident);if(!e){state.sheet=null;ov.innerHTML="";return}
+  const linhas=["brocas","discos","resinas"].map(c=>STOCK[c].length?group(c==="brocas"?"Brocas":c==="discos"?"Discos":"Resinas",STOCK[c].map(a=>`<button class="rowi" data-siart="${a.id}"><span class="main"><div class="t">${c==="brocas"?stMini(a):""}${esc(a.n)} · ${esc(a.mat||"")}<span class="stsz">${esc(stTam(a))}</span></div>${c==="brocas"?`<div class="s">${esc(stSpec(a))} mm</div>`:""}</span><span class="chev">›</span></button>`).join("")):"").join("");
+  const _prev=sheetPrev(ov); ov.innerHTML=`<div class="scrim" data-close></div><div class="sheet ${_prev.same?"noanim":""}" role="dialog" aria-modal="true" aria-label="Identificar encomenda">
+    <div class="sh-h"><button data-close>Cancelar</button><h2>A que artigo corresponde?</h2><span></span></div>
+    <div class="sh-b">${group("Encomenda lida do email",`<div class="rowi"><span class="main"><div class="t">${esc(e.texto||"(sem nome)")} × ${e.q}</div><div class="s">${esc(e.fornecedor||"")}${e.pedido?" · pedido "+esc(e.pedido):""} · ${fmtS(String(e.em).slice(0,10))}</div></span></div>`)}
+      <p class="foot" style="margin:-18px 0 22px">Escolha o artigo. A app guarda este nome e passa a reconhecê-lo nas próximas encomendas.</p>
+      ${linhas}<div class="btns"><button class="btn red" data-act="stignorar">Não é do stock · ignorar</button></div></div></div>`}
+function stockSheet0(ov){
+  const ed=STK.edit, novo=!ed.id, sub=ed.sub, br=sub==="brocas";
+  const a=novo?(br?{h:4,mat:"Zircónia",n:"",dia:"",tp:"Roto",d:"",q:0,min:2}:{mat:sub==="resinas"?"Modelos":"Zircónia",n:"",esp:"",d:"",q:0,min:1}):stTodos().find(x=>x.id===ed.id);
+  if(!a){state.sheet=null;ov.innerHTML="";return}
+  const sel=(id,ops,v)=>`<select id="${id}">${ops.map(o=>`<option ${String(o)===String(v)?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  const campos=br?`<div class="field"><label for="st-mat">Material</label>${sel("st-mat",ST_MATS.brocas,a.mat)}</div>
+        <div class="field"><label for="st-n">Posição</label><input id="st-n" value="${esc(a.n)}" placeholder="ex.: T10"></div>
+        <div class="field"><label for="st-dia">Ø ponta</label><input id="st-dia" inputmode="decimal" value="${esc(a.dia===""?"":nf(a.dia))}" placeholder="mm"></div>
+        <div class="field"><label for="st-l1">Corte</label><input id="st-l1" inputmode="decimal" value="${esc(a.l1==null?"":nm(a.l1))}" placeholder="mm"></div>
+        <div class="field"><label for="st-lt">Total</label><input id="st-lt" inputmode="decimal" value="${esc(nm(a.lt||50))}" placeholder="mm"></div>
+        <div class="field"><label for="st-h">Haste</label>${sel("st-h",["4","6"],a.h)}</div>
+        <div class="field"><label for="st-ref">Nome na loja</label><input id="st-ref" value="${esc(a.ref||"")}" placeholder="ex.: DC D4×1.0mm"></div>
+        <div class="field"><label for="st-d">Nota</label><input id="st-d" value="${esc(a.d||"")}" placeholder="ex.: fornecedor, preço"></div>`
+    :`<div class="field"><label for="st-mat">Material</label>${sel("st-mat",ST_MATS[sub],a.mat)}</div>
+        <div class="field"><label for="st-n">${ST_TXT[sub][3]}</label><input id="st-n" value="${esc(a.n)}" placeholder="${sub==="resinas"?"ex.: Anycubic Dental Model bege":"ex.: ST-White 3Y A2"}"></div>
+        <div class="field"><label for="st-esp">${sub==="resinas"?"Embalagem":"Espessura"}</label><input id="st-esp" inputmode="decimal" value="${esc(a.esp||"")}" placeholder="${sub==="resinas"?"ex.: 1 kg, 500 g":"ex.: 14 mm"}"></div>
+        <div class="field"><label for="st-d">Nota</label><input id="st-d" value="${esc(a.d||"")}" placeholder="${sub==="resinas"?"ex.: fornecedor, lote, validade":"ex.: Aubo, 98,5 mm, lote"}"></div>`;
+  const enc=novo?"":a.enc?group("Encomenda",`<div class="rowi"><span class="main"><div class="t">Encomendadas ${a.enc.q} · ${a.enc.estado==="entregue"?"entregue pela transportadora":a.enc.estado==="enviado"?"enviadas":"à espera de envio"}</div><div class="s">${fmt(String(a.enc.em).slice(0,10))}${a.enc.por?" · "+esc(a.enc.por):""}</div></span></div>
+        <div class="stord"><span>Chegaram</span><input id="st-rec" type="number" inputmode="numeric" min="0" value="${a.enc.q}" aria-label="Quantidade que chegou"><button class="pill green" data-act="stchegou">Chegou · juntar ao stock</button><button class="link" data-act="stcancelenc">Cancelar encomenda</button></div>`)
+    :group("Encomenda",`<div class="stord"><span>Quantidade</span><input id="st-enc" type="number" inputmode="numeric" min="1" value="${Math.max(1,a.min*3-a.q)}" aria-label="Quantidade encomendada"><input id="st-forn" placeholder="Fornecedor" aria-label="Fornecedor" style="width:120px;text-align:left"><button class="pill" data-act="stencomendar">Marcar como encomendado</button></div>`);
+  const _prev=sheetPrev(ov); ov.innerHTML=`<div class="scrim" data-close></div><div class="sheet ${_prev.same?"noanim":""}" role="dialog" aria-modal="true" aria-label="${novo?"Novo artigo":"Artigo"}">
+    <div class="sh-h"><button data-close>Cancelar</button><h2>${novo?(ST_TXT[sub][2]):esc(a.n)+(br?" · "+esc(a.mat):"")}</h2><button class="r" data-act="stguardar">Guardar</button></div>
+    <div class="sh-b">
+      ${br&&!novo?`<div class="stfoto">${stDesenho(a)}</div>
+      <div class="stspec"><b>${esc(stSpec(a))} mm</b><span>Ø ponta × corte × total × haste</span></div>
+      ${a.img&&ST_IMG[a.img]?`<div class="stloja"><img src="${ST_IMG[a.img]}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()"><span>Foto da loja${a.ref?` · nome na loja: <b style="color:var(--fg)">${esc(a.ref)}</b>`:""}</span></div>`:a.ref?`<div class="stloja"><span>Nome na loja: <b style="color:var(--fg)">${esc(a.ref)}</b></span></div>`:""}`:""}
+      ${enc}
+      ${group(ST_TXT[sub][3],campos)}
+      ${group("Quantidades",`<div class="field"><label for="st-q">Em stock</label><input id="st-q" type="number" inputmode="numeric" min="0" value="${a.q}"></div>
+        <div class="field"><label for="st-m">Mínimo</label><input id="st-m" type="number" inputmode="numeric" min="0" value="${a.min}"></div>`)}
+      <p class="foot" style="margin:-18px 0 22px">Quando a quantidade fica igual ou abaixo do mínimo, o artigo passa para «Para encomendar». Depois de marcado como encomendado, sai do aviso e fica «a caminho» até chegar.</p>
+      ${novo?"":`<div class="btns"><button class="btn red" data-act="stapagar">${STK.armar===a.id?"Tocar outra vez para apagar":"Apagar "+ST_TXT[sub][4]}</button></div>`}
+    </div></div>`;
 }
 
 function perguntaRow(j,e){
@@ -833,6 +1024,8 @@ function renderSheet(){
   if(!state.sheet){ov.innerHTML="";ov.dataset.k="";return}
   if(state.sheet==="novo") return newSheet(ov);
   if(state.sheet==="ajustes") return ajustesSheet(ov);
+  if(state.sheet==="stock") return stockSheet(ov);
+  if(state.sheet==="stident") return stockIdentSheet(ov);
   const j=byId(state.sheet); if(!j){state.sheet=null;ov.innerHTML="";return}
   const t=TIPOS[j.tp],e=estado(j),L=lab(),me=L?"lab":"clinica",p=proxima(j);
   const row=(k,v)=>`<div class="rowi"><span class="main">${k}</span><span class="muted" style="text-align:right">${v}</span></div>`;
@@ -1124,6 +1317,11 @@ document.addEventListener("click",ev=>{
   const rme=T.closest("[data-rme]"); if(rme){ETAPAS[rme.dataset.rme].splice(+rme.dataset.i,1);SRV.cfgDirty=true;gravar();renderSheet();return}
   const ade=T.closest("[data-adde]"); if(ade){ETAPAS[ade.dataset.adde].push({n:"Nova etapa",r:"d",d:1});SRV.cfgDirty=true;gravar();renderSheet();return}
   const ls=T.closest("[data-labst]"); if(ls){const j=byId(ls.dataset.id);j.labSt=ls.dataset.labst;j.pedeEstado=null;log(j,`Milner: ${LABEST[j.labSt]}`);j.ms.push({de:"lab",txt:`Estado: ${LABEST[j.labSt]}`,q:nowS()});toast("Clínica informada");render();return}
+  const ssb=T.closest("[data-ssub]"); if(ssb){STK.sub=ssb.dataset.ssub;store.set("xl-stsub",STK.sub);render();return}
+  const sst=T.closest("[data-sstep]"); if(sst){if(!admin())return;const a=stTodos().find(x=>x.id===sst.dataset.id);if(!a)return;const antes=stNivel(a);a.q=Math.max(0,a.q+(+sst.dataset.sstep));const dep=stNivel(a);render();stockAcao("passo",{id:a.id,delta:+sst.dataset.sstep},dep!==antes&&dep!=="ok"?`${stNome(a)}: ${dep==="zero"?"esgotado":"stock baixo ("+a.q+")"}`:"");return}
+  const sid=T.closest("[data-sident]"); if(sid){STK.ident=+sid.dataset.sident;state.sheet="stident";renderSheet();return}
+  const sia=T.closest("[data-siart]"); if(sia){const e=STK.ident;state.sheet=null;stockAcao("identificar",{enc:e,artigo:sia.dataset.siart},"Encomenda identificada. Da próxima vez a app reconhece este nome.");return}
+  const sed=T.closest("[data-sedit]"); if(sed){if(!admin())return;STK.edit={id:sed.dataset.sedit,sub:STK.sub};STK.armar=null;state.sheet="stock";renderSheet();return}
   const v=T.closest("[data-view]"); if(v){state.view=v.dataset.view;if(v.closest(".tabbar"))state.filter=null;state.sheet=null;render();window.scrollTo(0,0);return}
   const fl=T.closest("[data-filter]"); if(fl){const k=fl.dataset.filter;state.filter=k&&state.filter!==k?k:null;state.view="trabalhos";render();return}
   const cf=T.closest("[data-cf]"); if(cf){state.cfilter=cf.dataset.cf;render();return}
@@ -1159,6 +1357,22 @@ document.addEventListener("click",ev=>{
       case "addd": ovk&&ovk(); F.datas.push({d:"",h:"",f:""}); return newSheet($("#overlay"));
       case "pesquisa": abrirPesquisa(); return;
       case "ajustes": state.sheet="ajustes"; break;
+      case "stnovo": STK.edit={id:null,sub:STK.sub}; state.sheet="stock"; break;
+      case "stguardar": { const n=$("#st-n").value.trim(); if(!n){toast("Falta o nome");return}
+        const ed=STK.edit, br=ed.sub==="brocas", velho=ed.id?stTodos().find(x=>x.id===ed.id):null;
+        if(br){const dv=parseFloat(String($("#st-dia").value).replace(",","."));if(!(dv>0)){toast("Falta o diâmetro");return}}
+        const a={...(velho||{}),id:ed.id||"",cat:ed.sub}; delete a.enc; delete a.refs; delete a.e; delete a.w2;
+        a.n=n; a.mat=$("#st-mat").value; a.d=$("#st-d").value.trim(); a.q=Math.max(0,parseInt($("#st-q").value)||0); a.min=Math.max(0,parseInt($("#st-m").value)||0);
+        if(br){const num=id=>{const v=parseFloat(String($(id).value).replace(",","."));return v>0?v:null};a.dia=num("#st-dia");a.l1=num("#st-l1");a.lt=num("#st-lt")||50;a.h=parseInt($("#st-h").value)||4;a.ref=$("#st-ref").value.trim()} else a.esp=$("#st-esp").value.trim().replace(".",",");
+        state.sheet=null; render(); stockAcao("guardar",{artigo:a},"Stock guardado"); return; }
+      case "stencomendar": { const a=stTodos().find(x=>x.id===STK.edit.id); if(!a)break; const q=parseInt($("#st-enc").value)||0; if(q<1){toast("Indique quantas foram encomendadas");return}
+        const forn=($("#st-forn")||{}).value||""; state.sheet=null; render(); stockAcao("encomendar",{id:a.id,q,fornecedor:forn},`${stNome(a)}: encomendadas ${q}`); return; }
+      case "stchegou": { const a=stTodos().find(x=>x.id===STK.edit.id); if(!a||!a.enc)break; const q=Math.max(0,parseInt($("#st-rec").value)||0);
+        state.sheet=null; render(); stockAcao("chegou",{id:a.id,q},`${stNome(a)}: +${q} no stock (agora ${a.q+q})`); return; }
+      case "stcancelenc": { const a=stTodos().find(x=>x.id===STK.edit.id); if(!a)break; state.sheet=null; render(); stockAcao("cancelar",{id:a.id},"Encomenda cancelada"); return; }
+      case "stapagar": { const ed=STK.edit; if(STK.armar!==ed.id){STK.armar=ed.id;renderSheet();return} STK.armar=null; state.sheet=null; render(); stockAcao("apagar",{id:ed.id},"Apagado"); return; }
+      case "stignorar": { const e=STK.ident; state.sheet=null; render(); stockAcao("ignorar",{enc:e},"Encomenda ignorada"); return; }
+      case "stsync": stockSync(); return;
       case "escrever": escreverClinica(); return;
       case "continuar": if(j){ const den=String(j.den||"").split(/\s*,\s*/).filter(Boolean);
         state.form={...blankForm(),u:j.u,med:j.med||MEDICOS[0],tp:j.tp,mat:j.mat||"",sob:j.sob||"Dente",den,cor:j.cor||"",imed:j.imed||undefined,fi:j.fi||undefined,seg:j.id,segM:""};
