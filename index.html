@@ -163,6 +163,23 @@ button.rowi:active{background:var(--fill)}
 .stord{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px}
 .stord input{width:84px;border:1px solid var(--sep);border-radius:9px;padding:9px 10px;background:var(--card);font-size:16px;text-align:center}
 .stmat{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.cargrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 0 22px}
+.carc{background:var(--card);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:5px;position:relative;min-width:0}
+.carc .cimg{display:block;width:100%;aspect-ratio:1;border-radius:10px;background:#fff;overflow:hidden;padding:0}
+.carc .cimg img{width:100%;height:100%;object-fit:contain;display:block}
+.carc .mk{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.carc .nm{font-weight:600;font-size:.9rem;line-height:1.2}
+.carc .em{font-size:.76rem;color:var(--muted)}
+.carc .ft{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;padding-top:4px}
+.carc .stq button{width:30px;height:30px}
+.carc .stq b{min-width:22px}
+.carc .flag{position:absolute;top:16px;left:16px}
+.carq{display:flex;align-items:center;gap:14px;padding:12px 16px}
+.carq button{width:40px;height:40px;border-radius:50%;background:var(--fill);font-size:1.4rem;font-weight:600;display:grid;place-items:center}
+.carq b{font-size:1.4rem;min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
+.carnota{width:100%;border:0;background:transparent;padding:12px 16px;min-height:70px;resize:vertical;font-size:16px}
+.carhd{display:flex;gap:12px;align-items:center;padding:12px 16px}
+.carhd img{width:64px;height:64px;object-fit:contain;border-radius:10px;background:#fff;flex:none}
 .stway{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:.8rem;font-weight:600;color:var(--blue);background:var(--blue-s);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .stway svg{width:13px;height:13px}
 .t:has(.stway),.t:has(.stsz){white-space:normal;overflow:visible;text-overflow:clip;line-height:1.7}
@@ -460,24 +477,24 @@ const STOCK_SEED=()=>{const b=[],m=(h,mat,l)=>l.forEach(([t,dia,tp,l1,q,img,ref,
   m(6,"Titânio",[["T1",3.0,"Roto",14,4,"roto"],["T2",2.0,"Roto",12.5,2,"roto"],["T3",1.5,"Roto",8,7,"roto"],["T4",1.0,"Roto",8,9,"roto"],["T5",0.5,"Roto",4,8,"roto"],["T6",2.0,"Torus",16,9,"torus"],["T7",1.5,"Torus",16,5,"torus"],["T8",1.5,"Torus",6,7,"torus"],["T9",2.5,"Drill",16,7,"drill"],["T10",1.5,"Drill",16,6,"drill"],["T11",2.0,"Flat",6,6,"flat"],["T12",1.0,"Flat",6,7,"flat"],["T13",2.0,"Flat",6,7,"flat"]]);
   b.filter(a=>a.mat==="Titânio").forEach(a=>a.ref=`${a.n}-${a.dia.toFixed(1)}mm(${a.tp})`);
   return {v:3,brocas:b,discos:[],resinas:[],ini:"2026-12-08",w:0,seed:true}};
-const ST_MATS={brocas:["Zircónia","PMMA","Titânio","Dissilicato"],discos:["Zircónia","PMMA","Titânio","Outro"],resinas:["Modelos","Provisórios","Goteiras","Gengiva","Outra"]};
-const ST_TXT={brocas:["broca","Adicionar broca","Nova broca","Broca","esta broca","uma broca é usada ou partida"],discos:["disco","Adicionar disco","Novo disco","Disco","este disco","um disco é usado"],resinas:["resina","Adicionar resina","Nova resina","Resina","esta resina","um frasco é aberto"]};
+const ST_MATS={caracterizacao:["Ivocolor","InSync","MiYO","Zhermack","Outro"],brocas:["Zircónia","PMMA","Titânio","Dissilicato"],discos:["Zircónia","PMMA","Titânio","Outro"],resinas:["Modelos","Provisórios","Goteiras","Gengiva","Outra"]};
+const ST_TXT={caracterizacao:["material","Adicionar material","Novo material","Produto","este material","um frasco ou pasta acaba"],brocas:["broca","Adicionar broca","Nova broca","Broca","esta broca","uma broca é usada ou partida"],discos:["disco","Adicionar disco","Novo disco","Disco","este disco","um disco é usado"],resinas:["resina","Adicionar resina","Nova resina","Resina","esta resina","um frasco é aberto"]};
 const ST_TIPOS=["Roto","Flat","Torus","Drill","Outro"];
 const nf=x=>(typeof x==="number"||/^[\d.]+$/.test(String(x))?Number(x).toFixed(1):String(x)).replace(".",",");
-let STOCK=(()=>{try{const c=JSON.parse(store.get("xl-stock2")||"null");if(c&&c.brocas)return {resinas:[],pend:[],...c,cache:true}}catch(e){}return {brocas:[],discos:[],resinas:[],pend:[],vazio:true}})();
+let STOCK=(()=>{try{const c=JSON.parse(store.get("xl-stock2")||"null");if(c&&c.brocas)return {resinas:[],caracterizacao:[],pend:[],...c,cache:true}}catch(e){}return {brocas:[],discos:[],resinas:[],caracterizacao:[],pend:[],vazio:true}})();
 /* Servidor do stock: Supabase (como o ponto, débitos e faturas). Entra com o mesmo código do Executive Lab. */
 const STS={url:"https://piudosbhockofrtiieig.supabase.co/functions/v1/stock",tok:store.get("xl-sttok")||"",ocupado:0,erro:"",
   async pedir(fn,payload){const r=await fetch(this.url,{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({fn,payload,token:this.tok})}).then(x=>x.json());return r},
   async entrar(){if(!SRV.pin)throw new Error("Sem sessão");const r=await this.pedir("login",{code:SRV.pin,aparelho:(navigator.userAgent.match(/\(([^)]+)\)/)||[])[1]||""});if(!r.ok)throw new Error(r.erro||"Não consegui entrar no stock");this.tok=r.r.token;store.set("xl-sttok",this.tok)},
   async chamar(fn,payload){if(!this.tok)await this.entrar();let r=await this.pedir(fn,payload);if(!r.ok&&r.auth){await this.entrar();r=await this.pedir(fn,payload)}if(!r.ok)throw new Error(r.erro||"Erro no stock");return r.r}};
-function stockAplicar(d){STOCK={brocas:d.brocas||[],discos:d.discos||[],resinas:d.resinas||[],pend:d.pend||[]};STS.erro="";try{store.set("xl-stock2",JSON.stringify(STOCK))}catch(e){}}
+function stockAplicar(d){STOCK={brocas:d.brocas||[],discos:d.discos||[],resinas:d.resinas||[],caracterizacao:d.caracterizacao||[],pend:d.pend||[]};STS.erro="";try{store.set("xl-stock2",JSON.stringify(STOCK))}catch(e){}}
 async function stockSync(silencioso){if(!admin()||STS.ocupado)return;try{stockAplicar(await STS.chamar("ler",{}));if(state.user&&(!state.sheet||!silencioso))render()}catch(e){STS.erro=e.message;if(state.view==="stock"&&!silencioso)render()}}
 async function stockAcao(fn,payload,msg){STS.ocupado++;try{const d=await STS.chamar(fn,payload);STS.ocupado--;stockAplicar(d);if(msg)toast(msg);render();return true}catch(e){STS.ocupado--;toast(e.message||"Não foi possível guardar.");stockSync();return false}}
-const STK={sub:["discos","resinas"].includes(store.get("xl-stsub"))?store.get("xl-stsub"):"brocas",edit:null};
+const STK={sub:["discos","resinas","caracterizacao"].includes(store.get("xl-stsub"))?store.get("xl-stsub"):"brocas",edit:null,ped:null};
 const stNivel=a=>a.q<=0?"zero":a.q<=(a.min||0)?"low":"ok";
 const stAlertas=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[])].filter(a=>stNivel(a)!=="ok"&&!a.enc);
-const stEntregues=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[])].filter(a=>a.enc&&a.enc.estado==="entregue");
-const stCaminho=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[])].filter(a=>a.enc);
+const stEntregues=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[]),...(STOCK.caracterizacao||[])].filter(a=>a.enc&&a.enc.estado==="entregue");
+const stCaminho=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[]),...(STOCK.caracterizacao||[])].filter(a=>a.enc);
 function stockCopia(){}
 function stockMudou(){}
 /* ======================= Servidor (Apps Script) ======================= */
@@ -568,6 +585,7 @@ const state={user:null,clinic:store.get("xl-clinic"),view:"trabalhos",filter:nul
 const WHOL={AVR:"Aveiro",FSC:"Faíscas",LAB:"Milner",GON:"Dr. Gonçalo",CAT:"Dra. Catarina"};
 const lab=()=>state.user&&state.user.r==="lab";
 const admin=()=>state.user&&(state.user.admin||state.user.r==="lab");
+if(/^#stock:/.test(location.hash)){STK.sub="caracterizacao";state.view="stock"}
 const byId=id=>JOBS.find(j=>j.id===id);
 
 /* ======================= Regras ======================= */
@@ -808,12 +826,12 @@ function render(){
 }
 
 /* ----- Stock ----- */
-const stTodos=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[])];
-const stTam=a=>STOCK.brocas.includes(a)?`Ø ${nf(a.dia)}`:(STOCK.discos.includes(a)?(a.esp?a.esp+" mm":""):(a.esp||""));
+const stTodos=()=>[...STOCK.brocas,...STOCK.discos,...(STOCK.resinas||[]),...(STOCK.caracterizacao||[])];
+const stTam=a=>STOCK.brocas.includes(a)?`Ø ${nf(a.dia)}`:(STOCK.discos.includes(a)?(a.esp?a.esp+" mm":""):(a.emb||a.esp||""));
 const nm=x=>String(x).replace(".",",");
 const stSpec=a=>`Ø${nf(a.dia)} × ${nm(a.l1||"?")} × ${nm(a.lt||50)} × ${a.h}`;
 const stNome=a=>STOCK.brocas.includes(a)?`${a.n} ${a.mat} Ø ${nf(a.dia)}`:`${a.n}${a.esp?" "+a.esp+" mm":""}`;
-STK.subDe=a=>STOCK.brocas.includes(a)?"brocas":STOCK.discos.includes(a)?"discos":"resinas";
+STK.subDe=a=>STOCK.brocas.includes(a)?"brocas":STOCK.discos.includes(a)?"discos":(STOCK.caracterizacao||[]).includes(a)?"caracterizacao":"resinas";
 const stPrev=e=>e&&e.previsao?`chega ${diff(TODAY,String(e.previsao).slice(0,10))<=0?"já devia ter chegado":"por volta de "+fmtS(String(e.previsao).slice(0,10))}`:"";
 const stRecQ=a=>{const L=(a.enc&&a.enc.lista)||[];if(L.length<2)return a.enc.q;const r={entregue:0,enviado:1,encomendado:2};return [...L].sort((x,y)=>(r[x.estado]-r[y.estado])||String(x.em).localeCompare(String(y.em)))[0].q};
 const stWay=a=>a.enc?`<span class="stway"${a.enc.estado==="entregue"?' style="color:var(--green);background:var(--green-s)"':""}>${ico(a.enc.estado==="entregue"?"ok":"new")}${a.enc.q} ${a.enc.estado==="entregue"?"entregue · confirmar":"encomendadas"}</span>`:"";
@@ -866,7 +884,8 @@ function stMini(a){const uid="m"+String(a.id).replace(/\W/g,""),c=ST_COR[a.mat]|
   return `<svg class="stico" viewBox="0 0 46 18" aria-hidden="true"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".3" stop-color="${c[3]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A9099"/><stop offset=".35" stop-color="#F2F4F6"/><stop offset="1" stop-color="#6E747C"/></linearGradient></defs><rect x="0" y="${y-Math.min(r,3.2)}" width="${x1+1}" height="${Math.min(h,6.4)}" rx="1" fill="url(#${uid}s)"/><path d="${tip}" fill="url(#${uid})"/></svg>`}
 function stockHtml(){
   const sub=STK.sub, L=STOCK[sub], br=sub==="brocas";
-  const segs=`<div class="seg" role="group" style="margin:0 0 16px">${[["brocas","Brocas"],["discos","Discos"],["resinas","Resinas"]].map(([k,n])=>{const c=(STOCK[k]||[]).filter(a=>stNivel(a)!=="ok"&&!a.enc).length;return `<button data-ssub="${k}" aria-pressed="${sub===k}">${n}${c?` · <span style="color:var(--red)">${c}</span>`:""}</button>`}).join("")}</div>`;
+  const segs=`<div class="seg" role="group" style="margin:0 0 16px;grid-auto-columns:auto">${[["brocas","Brocas"],["discos","Discos"],["resinas","Resinas"],["caracterizacao","Caracterização"]].map(([k,n])=>{const c=k==="caracterizacao"?(STOCK[k]||[]).filter(a=>a.ped&&a.ped.some(p=>p.nec==="urgente")).length:(STOCK[k]||[]).filter(a=>stNivel(a)!=="ok"&&!a.enc).length;return `<button data-ssub="${k}" aria-pressed="${sub===k}">${n}${c?` · <span style="color:var(--red)">${c}</span>`:""}</button>`}).join("")}</div>`;
+  if(sub==="caracterizacao") return segs+carHtml();
   const falta=L.filter(a=>stNivel(a)!=="ok"&&!a.enc), cam=L.filter(a=>a.enc);
   const sum=`<div class="stsum">${falta.length?`<span class="tag tag-crit">${ico("crit")}${falta.length} por encomendar</span>`:`<span class="tag tag-ok">${ico("ok")}Nada por encomendar</span>`}${cam.length?`<span class="tag tag-new">${ico("new")}${cam.length} encomendad${cam.length===1?"a":"as"}</span>`:""}</div>`;
   const rowsSimples=l=>l.map(a=>`<button class="rowi" data-sedit="${a.id}"><span class="aic tag-${a.enc?"new":a.q<=0?"crit":"warn"}">${ico(a.enc?"new":a.q<=0?"crit":"warn")}</span><span class="main"><div class="t">${esc(a.n)} · ${esc(a.mat||"")}<span class="stsz">${esc(stTam(a))}</span>${stWay(a)}</div><div class="s">${a.enc&&a.enc.previsao?`<b style="font-weight:600;color:var(--blue)">${stPrev(a.enc).replace(/^c/,"C")}</b> · `:""}${br?`${esc(stSpec(a))} mm · `:""}${a.enc?(a.enc.previsao?"":`encomendadas ${rel(String(a.enc.em).slice(0,10)).toLowerCase()} · toque quando chegar`):`tem ${a.q} · mínimo ${a.min}`}</div></span><span class="chev">›</span></button>`).join("");
@@ -884,6 +903,41 @@ function stockHtml(){
   return `${segs}${sum}${top}${lista}<div class="btns"><button class="btn" data-act="stnovo">${ST_TXT[sub][1]}</button></div>
     <p class="foot" style="margin:-14px 0 22px">Toque em − quando ${ST_TXT[sub][5]} e em + para acertar. Para encomendar, toque no artigo e marque «Encomendado» com a quantidade; quando chegar, toque em «Chegou» e a quantidade entra no stock.${br?" Toque numa broca para ver a foto e a medida completa (Ø ponta × corte × total × haste), útil quando a loja não usa o mesmo nome. As medidas seguem as tabelas DEPRAG para a W52/D52.":""}</p>`;
 }
+/* ----- Caracterização: materiais com fotografia, sem mínimo; o Milner pede encomenda (normal ou urgente) ----- */
+const carNome=a=>`${a.marca?a.marca.replace(/^Ivoclar · /,"")+" ":""}${a.n}`;
+const carPedTag=p=>p.nec==="urgente"?`<span class="tag tag-crit">${ico("crit")}Urgente</span>`:`<span class="tag tag-new">${ico("new")}Pedido</span>`;
+function carHtml(){const L=STOCK.caracterizacao||[];
+  const peds=[];L.forEach(a=>(a.ped||[]).forEach(p=>peds.push({a,p})));peds.sort((x,y)=>(x.p.nec==="urgente"?0:1)-(y.p.nec==="urgente"?0:1)||String(x.p.em).localeCompare(String(y.p.em)));
+  const cam=L.filter(a=>a.enc);
+  let top="";
+  if(STS.erro) top+=`<div class="group"><div class="list"><div class="rowi"><span class="aic tag-crit">${ico("crit")}</span><span class="main"><div class="t">Sem ligação ao stock</div><div class="s">${esc(STS.erro)}</div></span><button class="pill" data-act="stsync">Tentar</button></div></div></div>`;
+  else if(STOCK.vazio) top+=`<div class="group"><div class="list"><div class="empty">A carregar o stock…</div></div></div>`;
+  if(peds.length) top+=group("Pedidos de encomenda",peds.map(({a,p})=>`<button class="rowi" data-sedit="${a.id}"><span class="aic tag-${p.nec==="urgente"?"crit":"new"}">${ico(p.nec==="urgente"?"crit":"new")}</span><span class="main"><div class="t" style="white-space:normal">${p.q} × ${esc(carNome(a))}${p.nec==="urgente"?` <span class="tag tag-crit">Urgente</span>`:""}</div><div class="s">${p.nota?esc(p.nota)+" · ":""}${esc(p.por||"")} · ${rel(String(p.em).slice(0,10)).toLowerCase()}</div></span><span class="chev">›</span></button>`).join(""),peds.length);
+  if(cam.length) top+=group("Encomendados",cam.map(a=>`<button class="rowi" data-sedit="${a.id}"><span class="aic tag-new">${ico("new")}</span><span class="main"><div class="t" style="white-space:normal">${esc(carNome(a))}${stWay(a)}</div><div class="s">${a.enc.previsao?stPrev(a.enc):"encomendados "+rel(String(a.enc.em).slice(0,10)).toLowerCase()} · toque quando chegar</div></span><span class="chev">›</span></button>`).join(""),cam.length);
+  const mats=[...ST_MATS.caracterizacao.filter(m=>L.some(a=>a.mat===m)),...[...new Set(L.map(a=>a.mat||"Outro"))].filter(m=>!ST_MATS.caracterizacao.includes(m))];
+  const card=a=>{const p=(a.ped||[]),urg=p.some(x=>x.nec==="urgente");
+    return `<div class="carc">${a.foto?`<button class="cimg" data-sedit="${a.id}" aria-label="${esc(carNome(a))}"><img src="${a.foto}" alt="" loading="lazy"></button>`:`<button class="cimg" data-sedit="${a.id}" style="display:grid;place-items:center;color:var(--muted)">${ico("box")}</button>`}
+      ${p.length?`<span class="flag">${carPedTag(urg?{nec:"urgente"}:p[0])}</span>`:a.enc?`<span class="flag">${stWay(a)}</span>`:""}
+      <div class="mk">${esc(a.marca||a.mat||"")}</div><div class="nm">${esc(a.n)}</div><div class="em">${esc(a.emb||"")}</div>
+      <div class="ft"><span class="stq"><button data-sstep="-1" data-id="${a.id}" aria-label="Tirar um" ${a.q<=0?"disabled":""}>−</button><b class="${a.q<=0?"zero":""}">${a.q}</b><button data-sstep="1" data-id="${a.id}" aria-label="Acrescentar um">+</button></span>
+      <button class="pill${urg?"":" ghost"}" data-cped="${a.id}">Pedir</button></div></div>`};
+  const lista=L.length?mats.map(m=>{const l=L.filter(a=>(a.mat||"Outro")===m);return `<div class="gh"><span>${esc(m)}</span><span>${l.reduce((t,a)=>t+a.q,0)} un.</span></div><div class="cargrid">${l.map(card).join("")}</div>`}).join("")
+    :`<div class="group"><div class="list"><div class="empty">Ainda não há materiais de caracterização registados</div></div></div>`;
+  return `${top}${lista}<div class="btns"><button class="btn" data-act="stnovo">Adicionar material</button></div>
+    <p class="foot" style="margin:-14px 0 22px">Unidades em stock: toque em − quando acabar um frasco ou pasta e em + para acertar. Quando for preciso, toque em «Pedir», escolha a quantidade e se é normal ou urgente. Um pedido urgente avisa logo o Dr. Gonçalo na app JMC.</p>`}
+function stockPedirSheet(ov){const P=STK.ped,a=P&&(STOCK.caracterizacao||[]).find(x=>x.id===P.id);if(!a){state.sheet=null;ov.innerHTML="";return}
+  const urg=P.nec==="urgente";
+  const _prev=sheetPrev(ov); ov.innerHTML=`<div class="scrim" data-close></div><div class="sheet ${_prev.same?"noanim":""}" role="dialog" aria-modal="true" aria-label="Pedir encomenda">
+    <div class="sh-h"><button data-close>Cancelar</button><h2>Pedir encomenda</h2><span></span></div>
+    <div class="sh-b">
+      ${group("Material",`<div class="carhd">${a.foto?`<img src="${a.foto}" alt="">`:""}<div style="min-width:0"><div class="mk" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">${esc(a.marca||a.mat||"")}</div><div style="font-weight:600">${esc(a.n)}</div><div class="muted" style="font-size:.84rem">${esc(a.emb||"")} · tem ${a.q}</div></div></div>`)}
+      ${(a.ped||[]).length?`<p class="foot" style="margin:-18px 0 22px;color:var(--orange)">Já há ${a.ped.length===1?"um pedido":a.ped.length+" pedidos"} em aberto deste material (${a.ped.map(p=>p.q+(p.nec==="urgente"?" urgente":"")).join(", ")}).</p>`:""}
+      ${group("Quantidade",`<div class="carq"><button data-cpq="-1" aria-label="Menos" ${P.q<=1?"disabled":""}>−</button><b>${P.q}</b><button data-cpq="1" aria-label="Mais">+</button><span class="muted">${P.q===1?"unidade":"unidades"}</span></div>`)}
+      ${group("Necessidade",`<div style="padding:10px 12px"><div class="seg" role="group"><button data-cpn="normal" aria-pressed="${!urg}">Normal</button><button data-cpn="urgente" aria-pressed="${urg}" ${urg?'style="color:var(--red)"':""}>Urgente</button></div></div>`)}
+      ${group("Nota (opcional)",`<textarea id="cp-nota" class="carnota" maxlength="300" placeholder="ex.: acabou a meio de um trabalho">${esc(P.nota||"")}</textarea>`)}
+      <p class="foot" style="margin:-18px 0 22px">${urg?"Urgente: o Dr. Gonçalo recebe logo um aviso na app JMC.":"Normal: fica na lista de pedidos para a próxima encomenda e o Dr. Gonçalo recebe um aviso na app JMC."}</p>
+      <div class="btns"><button class="btn${urg?" red":""}" data-act="stpedirok">${urg?"Enviar pedido urgente":"Enviar pedido"}</button></div>
+    </div></div>`}
 function stockSheet(ov){ stockSheet0(ov); }
 function stockIdentSheet(ov){const e=(STOCK.pend||[]).find(x=>x.id===STK.ident);if(!e){state.sheet=null;ov.innerHTML="";return}
   const linhas=["brocas","discos","resinas"].map(c=>STOCK[c].length?group(c==="brocas"?"Brocas":c==="discos"?"Discos":"Resinas",STOCK[c].map(a=>`<button class="rowi" data-siart="${a.id}"><span class="main"><div class="t">${c==="brocas"?stMini(a):""}${esc(a.n)} · ${esc(a.mat||"")}<span class="stsz">${esc(stTam(a))}</span></div>${c==="brocas"?`<div class="s">${esc(stSpec(a))} mm</div>`:""}</span><span class="chev">›</span></button>`).join("")):"").join("");
@@ -894,7 +948,8 @@ function stockIdentSheet(ov){const e=(STOCK.pend||[]).find(x=>x.id===STK.ident);
       ${linhas}<div class="btns"><button class="btn red" data-act="stignorar">Não é do stock · ignorar</button></div></div></div>`}
 function stockSheet0(ov){
   const ed=STK.edit, novo=!ed.id, sub=ed.sub, br=sub==="brocas";
-  const a=novo?(br?{h:4,mat:"Zircónia",n:"",dia:"",tp:"Roto",d:"",q:0,min:2}:{mat:sub==="resinas"?"Modelos":"Zircónia",n:"",esp:"",d:"",q:0,min:1}):stTodos().find(x=>x.id===ed.id);
+  const car=sub==="caracterizacao";
+  const a=novo?(br?{h:4,mat:"Zircónia",n:"",dia:"",tp:"Roto",d:"",q:0,min:2}:{mat:car?"Ivocolor":sub==="resinas"?"Modelos":"Zircónia",n:"",esp:"",emb:"",d:"",q:0,min:car?0:1}):stTodos().find(x=>x.id===ed.id);
   if(!a){state.sheet=null;ov.innerHTML="";return}
   const sel=(id,ops,v)=>`<select id="${id}">${ops.map(o=>`<option ${String(o)===String(v)?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
   const campos=br?`<div class="field"><label for="st-mat">Material</label>${sel("st-mat",ST_MATS.brocas,a.mat)}</div>
@@ -905,24 +960,27 @@ function stockSheet0(ov){
         <div class="field"><label for="st-h">Haste</label>${sel("st-h",["4","6"],a.h)}</div>
         <div class="field"><label for="st-ref">Nome na loja</label><input id="st-ref" value="${esc(a.ref||"")}" placeholder="ex.: DC D4×1.0mm"></div>
         <div class="field"><label for="st-d">Nota</label><input id="st-d" value="${esc(a.d||"")}" placeholder="ex.: fornecedor, preço"></div>`
-    :`<div class="field"><label for="st-mat">Material</label>${sel("st-mat",ST_MATS[sub],a.mat)}</div>
+    :`<div class="field"><label for="st-mat">${car?"Marca":"Material"}</label>${sel("st-mat",ST_MATS[sub],a.mat)}</div>
         <div class="field"><label for="st-n">${ST_TXT[sub][3]}</label><input id="st-n" value="${esc(a.n)}" placeholder="${sub==="resinas"?"ex.: Anycubic Dental Model bege":"ex.: ST-White 3Y A2"}"></div>
-        <div class="field"><label for="st-esp">${sub==="resinas"?"Embalagem":"Espessura"}</label><input id="st-esp" inputmode="decimal" value="${esc(a.esp||"")}" placeholder="${sub==="resinas"?"ex.: 1 kg, 500 g":"ex.: 14 mm"}"></div>
+        <div class="field"><label for="st-esp">${sub==="resinas"||car?"Embalagem":"Espessura"}</label><input id="st-esp" ${car?"":'inputmode="decimal"'} value="${esc(car?(a.emb||""):(a.esp||""))}" placeholder="${car?"ex.: frasco de 9 g":sub==="resinas"?"ex.: 1 kg, 500 g":"ex.: 14 mm"}"></div>
         <div class="field"><label for="st-d">Nota</label><input id="st-d" value="${esc(a.d||"")}" placeholder="${sub==="resinas"?"ex.: fornecedor, lote, validade":"ex.: Aubo, 98,5 mm, lote"}"></div>`;
   const enc=novo?"":a.enc?group((a.enc.lista||[]).length>1?"Encomendas":"Encomenda",((a.enc.lista&&a.enc.lista.length)?a.enc.lista:[a.enc]).map(x=>`<div class="rowi"><span class="main"><div class="t">Encomendadas ${x.q}${x.estado==="entregue"?" · entregue pela transportadora":""}</div><div class="s">${fmt(String(x.em).slice(0,10))}${a.enc.por?" · "+esc(a.enc.por):""}${x.previsao&&x.estado!=="entregue"?" · previsto chegar "+fmtS(String(x.previsao).slice(0,10)):""}</div></span></div>`).join("")+`
         <div class="stord"><span>Chegaram</span><input id="st-rec" type="number" inputmode="numeric" min="0" value="${stRecQ(a)}" aria-label="Quantidade que chegou"><button class="pill green" data-act="stchegou">Chegou · juntar ao stock</button><button class="link" data-act="stcancelenc">Cancelar encomenda</button></div>`)
-    :group("Encomenda",`<div class="stord"><span>Quantidade</span><input id="st-enc" type="number" inputmode="numeric" min="1" value="${Math.max(1,a.min*3-a.q)}" aria-label="Quantidade encomendada"><input id="st-forn" placeholder="Fornecedor" aria-label="Fornecedor" style="width:120px;text-align:left"><button class="pill" data-act="stencomendar">Marcar como encomendado</button></div>`);
+    :group("Encomenda",`<div class="stord"><span>Quantidade</span><input id="st-enc" type="number" inputmode="numeric" min="1" value="${car&&(a.ped||[]).length?a.ped.reduce((t,p)=>t+p.q,0):Math.max(1,a.min*3-a.q)}" aria-label="Quantidade encomendada"><input id="st-forn" placeholder="Fornecedor" aria-label="Fornecedor" style="width:120px;text-align:left"><button class="pill" data-act="stencomendar">Marcar como encomendado</button></div>`);
   const _prev=sheetPrev(ov); ov.innerHTML=`<div class="scrim" data-close></div><div class="sheet ${_prev.same?"noanim":""}" role="dialog" aria-modal="true" aria-label="${novo?"Novo artigo":"Artigo"}">
     <div class="sh-h"><button data-close>Cancelar</button><h2>${novo?(ST_TXT[sub][2]):esc(a.n)+(br?" · "+esc(a.mat):"")}</h2><button class="r" data-act="stguardar">Guardar</button></div>
     <div class="sh-b">
       ${br&&!novo?`<div class="stfoto">${stDesenho(a)}</div>
       <div class="stspec"><b>${esc(stSpec(a))} mm</b><span>Ø ponta × corte × total × haste</span></div>
       ${a.img&&ST_IMG[a.img]?`<div class="stloja"><img src="${ST_IMG[a.img]}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()"><span>Foto da loja${a.ref?` · nome na loja: <b style="color:var(--fg)">${esc(a.ref)}</b>`:""}</span></div>`:a.ref?`<div class="stloja"><span>Nome na loja: <b style="color:var(--fg)">${esc(a.ref)}</b></span></div>`:""}`:""}
+      ${car&&!novo&&a.foto?`<div class="stfoto" style="background:#fff"><img src="${a.foto}" alt="" style="display:block;width:100%;max-height:240px;object-fit:contain"></div>`:""}
+      ${car&&!novo&&(a.ped||[]).length?group("Pedidos do laboratório",a.ped.map(p=>`<div class="rowi"><span class="main"><div class="t">${p.q} ${p.q===1?"unidade":"unidades"} ${carPedTag(p)}</div><div class="s" style="white-space:normal">${p.nota?esc(p.nota)+" · ":""}${esc(p.por||"")} · ${rel(String(p.em).slice(0,10)).toLowerCase()}</div></span><button class="link" data-scped="${p.id}">Cancelar</button></div>`).join("")):""}
+      ${car&&!novo?`<div class="btns" style="margin-top:-8px"><button class="btn" data-cped="${a.id}">Pedir encomenda</button></div>`:""}
       ${enc}
       ${group(ST_TXT[sub][3],campos)}
       ${group("Quantidades",`<div class="field"><label for="st-q">Em stock</label><input id="st-q" type="number" inputmode="numeric" min="0" value="${a.q}"></div>
-        <div class="field"><label for="st-m">Mínimo</label><input id="st-m" type="number" inputmode="numeric" min="0" value="${a.min}"></div>`)}
-      <p class="foot" style="margin:-18px 0 22px">Quando a quantidade fica igual ou abaixo do mínimo, o artigo passa para «Para encomendar». Depois de marcado como encomendado, sai do aviso e fica «encomendado», com a data prevista de chegada, até chegar.</p>
+        ${car?`<input id="st-m" type="hidden" value="0">`:`<div class="field"><label for="st-m">Mínimo</label><input id="st-m" type="number" inputmode="numeric" min="0" value="${a.min}"></div>`}`)}
+      <p class="foot" style="margin:-18px 0 22px">${car?"Os materiais de caracterização não têm mínimo: o laboratório pede a encomenda quando precisa. Ao marcar como encomendado, os pedidos deste material passam a encomenda.":`Quando a quantidade fica igual ou abaixo do mínimo, o artigo passa para «Para encomendar». Depois de marcado como encomendado, sai do aviso e fica «encomendado», com a data prevista de chegada, até chegar.`}</p>
       ${novo?"":`<div class="btns"><button class="btn red" data-act="stapagar">${STK.armar===a.id?"Tocar outra vez para apagar":"Apagar "+ST_TXT[sub][4]}</button></div>`}
     </div></div>`;
 }
@@ -1028,6 +1086,7 @@ function renderSheet(){
   if(state.sheet==="ajustes") return ajustesSheet(ov);
   if(state.sheet==="stock") return stockSheet(ov);
   if(state.sheet==="stident") return stockIdentSheet(ov);
+  if(state.sheet==="stpedir") return stockPedirSheet(ov);
   const j=byId(state.sheet); if(!j){state.sheet=null;ov.innerHTML="";return}
   const t=TIPOS[j.tp],e=estado(j),L=lab(),me=L?"lab":"clinica",p=proxima(j);
   const row=(k,v)=>`<div class="rowi"><span class="main">${k}</span><span class="muted" style="text-align:right">${v}</span></div>`;
@@ -1321,6 +1380,10 @@ document.addEventListener("click",ev=>{
   const ls=T.closest("[data-labst]"); if(ls){const j=byId(ls.dataset.id);j.labSt=ls.dataset.labst;j.pedeEstado=null;log(j,`Milner: ${LABEST[j.labSt]}`);j.ms.push({de:"lab",txt:`Estado: ${LABEST[j.labSt]}`,q:nowS()});toast("Clínica informada");render();return}
   const ssb=T.closest("[data-ssub]"); if(ssb){STK.sub=ssb.dataset.ssub;store.set("xl-stsub",STK.sub);render();return}
   const sst=T.closest("[data-sstep]"); if(sst){if(!admin())return;const a=stTodos().find(x=>x.id===sst.dataset.id);if(!a)return;const antes=stNivel(a);a.q=Math.max(0,a.q+(+sst.dataset.sstep));const dep=stNivel(a);render();stockAcao("passo",{id:a.id,delta:+sst.dataset.sstep},dep!==antes&&dep!=="ok"?`${stNome(a)}: ${dep==="zero"?"esgotado":"stock baixo ("+a.q+")"}`:"");return}
+  const cpd=T.closest("[data-cped]"); if(cpd){if(!admin())return;STK.ped={id:cpd.dataset.cped,q:1,nec:"normal",nota:""};state.sheet="stpedir";renderSheet();return}
+  const cpq=T.closest("[data-cpq]"); if(cpq&&STK.ped){STK.ped.nota=($("#cp-nota")||{}).value||"";STK.ped.q=Math.max(1,Math.min(100,STK.ped.q+(+cpq.dataset.cpq)));renderSheet();return}
+  const cpn=T.closest("[data-cpn]"); if(cpn&&STK.ped){STK.ped.nota=($("#cp-nota")||{}).value||"";STK.ped.nec=cpn.dataset.cpn;renderSheet();return}
+  const scp=T.closest("[data-scped]"); if(scp){const ed=STK.edit;if(!ed)return;state.sheet=null;render();stockAcao("cancelar",{id:ed.id,enc:+scp.dataset.scped},"Pedido cancelado");return}
   const sid=T.closest("[data-sident]"); if(sid){STK.ident=+sid.dataset.sident;state.sheet="stident";renderSheet();return}
   const sia=T.closest("[data-siart]"); if(sia){const e=STK.ident;state.sheet=null;stockAcao("identificar",{enc:e,artigo:sia.dataset.siart},"Encomenda identificada. Da próxima vez a app reconhece este nome.");return}
   const sed=T.closest("[data-sedit]"); if(sed){if(!admin())return;STK.edit={id:sed.dataset.sedit,sub:STK.sub};STK.armar=null;state.sheet="stock";renderSheet();return}
@@ -1363,9 +1426,9 @@ document.addEventListener("click",ev=>{
       case "stguardar": { const n=$("#st-n").value.trim(); if(!n){toast("Falta o nome");return}
         const ed=STK.edit, br=ed.sub==="brocas", velho=ed.id?stTodos().find(x=>x.id===ed.id):null;
         if(br){const dv=parseFloat(String($("#st-dia").value).replace(",","."));if(!(dv>0)){toast("Falta o diâmetro");return}}
-        const a={...(velho||{}),id:ed.id||"",cat:ed.sub}; delete a.enc; delete a.refs; delete a.e; delete a.w2;
+        const a={...(velho||{}),id:ed.id||"",cat:ed.sub}; delete a.enc; delete a.ped; delete a.refs; delete a.e; delete a.w2;
         a.n=n; a.mat=$("#st-mat").value; a.d=$("#st-d").value.trim(); a.q=Math.max(0,parseInt($("#st-q").value)||0); a.min=Math.max(0,parseInt($("#st-m").value)||0);
-        if(br){const num=id=>{const v=parseFloat(String($(id).value).replace(",","."));return v>0?v:null};a.dia=num("#st-dia");a.l1=num("#st-l1");a.lt=num("#st-lt")||50;a.h=parseInt($("#st-h").value)||4;a.ref=$("#st-ref").value.trim()} else a.esp=$("#st-esp").value.trim().replace(".",",");
+        if(br){const num=id=>{const v=parseFloat(String($(id).value).replace(",","."));return v>0?v:null};a.dia=num("#st-dia");a.l1=num("#st-l1");a.lt=num("#st-lt")||50;a.h=parseInt($("#st-h").value)||4;a.ref=$("#st-ref").value.trim()} else if(ed.sub==="caracterizacao") a.emb=$("#st-esp").value.trim(); else a.esp=$("#st-esp").value.trim().replace(".",",");
         state.sheet=null; render(); stockAcao("guardar",{artigo:a},"Stock guardado"); return; }
       case "stencomendar": { const a=stTodos().find(x=>x.id===STK.edit.id); if(!a)break; const q=parseInt($("#st-enc").value)||0; if(q<1){toast("Indique quantas foram encomendadas");return}
         const forn=($("#st-forn")||{}).value||""; state.sheet=null; render(); stockAcao("encomendar",{id:a.id,q,fornecedor:forn},`${stNome(a)}: encomendadas ${q}`); return; }
@@ -1374,6 +1437,8 @@ document.addEventListener("click",ev=>{
       case "stcancelenc": { const a=stTodos().find(x=>x.id===STK.edit.id); if(!a)break; state.sheet=null; render(); stockAcao("cancelar",{id:a.id},"Encomenda cancelada"); return; }
       case "stapagar": { const ed=STK.edit; if(STK.armar!==ed.id){STK.armar=ed.id;renderSheet();return} STK.armar=null; state.sheet=null; render(); stockAcao("apagar",{id:ed.id},"Apagado"); return; }
       case "stignorar": { const e=STK.ident; state.sheet=null; render(); stockAcao("ignorar",{enc:e},"Encomenda ignorada"); return; }
+      case "stpedirok": { const P=STK.ped, a=P&&stTodos().find(x=>x.id===P.id); if(!a)break; const nota=(($("#cp-nota")||{}).value||"").trim();
+        state.sheet=null; render(); stockAcao("pedir",{id:a.id,q:P.q,nec:P.nec,nota},P.nec==="urgente"?`Pedido urgente enviado: ${P.q} × ${carNome(a)}. O Dr. Gonçalo foi avisado.`:`Pedido enviado: ${P.q} × ${carNome(a)}`); STK.ped=null; return; }
       case "stsync": stockSync(); return;
       case "escrever": escreverClinica(); return;
       case "continuar": if(j){ const den=String(j.den||"").split(/\s*,\s*/).filter(Boolean);
