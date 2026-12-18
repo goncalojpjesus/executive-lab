@@ -371,6 +371,7 @@ button.rowi:active{background:var(--fill)}
 .bio-c{background:var(--card);color:var(--fg);border-radius:18px;padding:16px 18px;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.25);text-align:center}
 .bio-c p{margin:6px 0 12px;color:var(--muted);font-size:.88rem}.bio-c .chips{justify-content:center}
 .upd{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:80;background:#C4A25A;color:#1b1813;font-weight:600;border-radius:999px;padding:9px 16px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.rc{display:block;font-size:.72rem;font-weight:600;color:#8e8e93;margin-top:2px;text-align:right}.rc-v{color:#34c759}.rc-p{color:#ff3b30}
 </style>
 </head><body>
 
@@ -503,6 +504,7 @@ const API=(fn,...args)=>fetch(SERVIDOR,{method:"POST",body:JSON.stringify({fn,ar
 const SRV={pin:null,rev:0,dirty:new Set(),cfgDirty:false,saving:false,fotos:{},pendFotos:{}};
 function carregar(d){
   JOBS=(d.trabalhos||[]).map(j=>({fotos:[],hi:[],ms:[],etp:{},...j}));
+  if(SRV.pin) try{PEND.aplicar()}catch(e){}
   SRV.rev=d.rev||0;
   const c=d.cfg||{};
   if(c.etapas) for(const k in c.etapas) ETAPAS[k]=c.etapas[k];
@@ -511,21 +513,38 @@ function carregar(d){
 }
 function cfgAtual(){const off={},extra={};for(const k in TIPOS){if(TIPOS[k].off)off[k]=1;if(/^u\d/.test(k))extra[k]=TIPOS[k]}return {etapas:ETAPAS,off,extra}}
 function estadoLigacao(t,bad){let el=document.getElementById("sync");if(!el){el=document.createElement("div");el.id="sync";document.body.append(el)}el.textContent=t;el.className=bad?"bad":"";el.hidden=!t}
+/* alterações ainda não gravadas no servidor: ficam também guardadas neste aparelho até o servidor confirmar */
+const PEND={get(){try{return JSON.parse(localStorage.getItem("xl-pend")||"{}")||{}}catch(e){return {}}},
+  set(o){try{localStorage.setItem("xl-pend",JSON.stringify(o))}catch(e){}},
+  por(lista){const o=PEND.get();lista.forEach(j=>{o[j.id]={t:Date.now(),j}});PEND.set(o)},
+  tirar(ids){const o=PEND.get();ids.forEach(i=>delete o[i]);PEND.set(o)},
+  aplicar(){const o=PEND.get(),lim=Date.now()-21*864e5;let n=0;
+    for(const id in o){const p=o[id];if(!p||!p.j||p.t<lim){delete o[id];continue}
+      const i=JOBS.findIndex(x=>x.id===id);if(i>=0&&(JOBS[i].alteradoEm||0)>=p.t){delete o[id];continue}
+      const j={fotos:[],hi:[],ms:[],etp:{},...p.j};if(i>=0)JOBS[i]=j;else JOBS.push(j);SRV.dirty.add(id);n++}
+    PEND.set(o);if(n){estadoLigacao(`A gravar ${n} ${n>1?"alterações que ficaram":"alteração que ficou"} por gravar…`,true);setTimeout(gravar,800)}}};
 async function gravar(){
   if(SRV.saving||!SRV.pin) return; if(!SRV.dirty.size&&!SRV.cfgDirty) return;
-  SRV.saving=true;
+  SRV.saving=true; let ids=[], cfgEnv=false;
   try{
-    if(SRV.dirty.size){const ids=[...SRV.dirty];SRV.dirty.clear();const lista=JOBS.filter(j=>ids.includes(j.id));
+    if(SRV.dirty.size){ids=[...SRV.dirty];SRV.dirty.clear();const lista=JOBS.filter(j=>ids.includes(j.id));PEND.por(lista);
       estadoLigacao("A guardar…");const r=await API("guardarTrabalhos",SRV.pin,JSON.stringify(lista));
-      if(!r.ok){ids.forEach(i=>SRV.dirty.add(i));estadoLigacao(r.erro||"Não foi possível guardar.",true)} else {SRV.rev=r.rev;estadoLigacao("")}}
-    if(SRV.cfgDirty){SRV.cfgDirty=false;const r=await API("guardarCfg",SRV.pin,JSON.stringify(cfgAtual()));if(!r.ok){SRV.cfgDirty=true;estadoLigacao(r.erro,true)}}
-  }catch(e){estadoLigacao("Sem ligação. Vou tentar outra vez.",true)}
+      if(!r||!r.ok) throw new Error((r&&r.erro)||"Não foi possível guardar.");
+      const conf=new Set(Array.isArray(r.gravados)?r.gravados:ids),falt=ids.filter(i=>!conf.has(i)),feitos=ids.filter(i=>conf.has(i));
+      SRV.rev=r.rev;feitos.forEach(i=>{const j=JOBS.find(x=>x.id===i);if(j)j.gravadoEm=Date.now()});PEND.tirar(feitos.filter(i=>!SRV.dirty.has(i)));ids=falt;
+      if(falt.length) throw new Error("O servidor não confirmou a gravação.");
+      SRV.falhas=0;estadoLigacao("")}
+    if(SRV.cfgDirty){SRV.cfgDirty=false;cfgEnv=true;const r=await API("guardarCfg",SRV.pin,JSON.stringify(cfgAtual()));if(!r||!r.ok)throw new Error((r&&r.erro)||"Não foi possível guardar.");cfgEnv=false}
+  }catch(e){ids.forEach(i=>SRV.dirty.add(i));if(cfgEnv)SRV.cfgDirty=true;SRV.falhas=(SRV.falhas||0)+1;
+    estadoLigacao(/Sessão/i.test(e&&e.message||"")?"A sessão deste aparelho expirou. Saia e entre outra vez com o código — as alterações ficam guardadas aqui.":`Ainda não ficou gravado no servidor (${SRV.dirty.size}). Vou tentar outra vez…`,true)}
   SRV.saving=false;
-  if(SRV.dirty.size) setTimeout(gravar,4000);
+  if(SRV.dirty.size||SRV.cfgDirty) setTimeout(gravar,Math.min(60000,4000*Math.pow(2,Math.min(4,Math.max(0,(SRV.falhas||1)-1)))));
 }
 async function atualizar(){
   if(!SRV.pin||SRV.dirty.size||SRV.cfgDirty||SRV.saving||state.sheet==="novo") return;
-  try{const r=await API("dados",SRV.pin,SRV.rev);if(r.ok&&!r.igual&&!SRV.dirty.size){const aberto=state.sheet,antes=JOBS;carregar(r.dados);try{novidades(antes,JOBS)}catch(e){}if(state.user)render();state.sheet=aberto}}catch(e){}
+  try{const r=await API("dados",SRV.pin,SRV.rev);if(!r||!r.ok)throw new Error((r&&r.erro)||"Erro");if(!r.igual&&!SRV.dirty.size){const aberto=state.sheet,antes=JOBS;carregar(r.dados);try{novidades(antes,JOBS)}catch(e){}if(state.user)render();state.sheet=aberto}}
+  catch(e){SRV.lerFalhas=(SRV.lerFalhas||0)+1;if(/Sessão/i.test(e&&e.message||""))estadoLigacao("A sessão deste aparelho expirou. Saia e entre outra vez com o código.",true);else if(SRV.lerFalhas>=3)estadoLigacao("Sem ligação ao servidor. A lista pode não estar atualizada.",true);return}
+  if(SRV.lerFalhas){SRV.lerFalhas=0;if(!SRV.dirty.size)estadoLigacao("")}
 }
 function novidades(antes,depois){
   const eu=lab()?"LAB":(state.user&&state.user.n)||"", m=new Map(antes.map(j=>[j.id,j])), avisos=[];
@@ -647,6 +666,8 @@ function perguntas(){ /* o que o Milner tem de responder hoje */
   return out.sort((a,b)=>a.e.due.localeCompare(b.e.due));
 }
 function aprovacoes(){ return JOBS.filter(j=>j.st==="aceite"&&souAprovador(j)).flatMap(j=>etapas(j).filter(e=>e.aprovPend).map(e=>({j,e}))); }
+const minDesde=q=>{const m=/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(q||""));if(!m)return 0;return Math.round((Date.now()-new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime())/60000)};
+const tempoTxt=m=>m<60?m+" min":m<1440?Math.round(m/60)+" h":Math.round(m/1440)+" dias";
 function alertas(){
   const out=[];
   for(const j of JOBS){
@@ -655,6 +676,8 @@ function alertas(){
     if(lab()&&j.st==="novo") out.push({t:"new",m:`Novo pedido: ${j.u}`,s:`${TIPOS[j.tp].n} · ${p?fmt(p.d):"sem data"}`,id:j.id,o:1});
     if(lab()&&j.pedeConf&&!(p&&p.c)) out.push({t:"new",m:`Pedem confirmação: ${j.u}`,s:`${p?fmt(p.d)+(p.h?" às "+p.h:""):""} · ${j.cl}`,id:j.id,o:1});
     if(lab()&&j.pedeEstado) out.push({t:"new",m:`Pedem ponto de situação: ${j.u}`,s:who,id:j.id,o:2});
+    if(!lab()&&porEnviar(j)) out.push({t:"crit",m:`Ainda não chegou ao laboratório: ${j.u}`,s:"Está guardado neste aparelho e a tentar enviar. Não feche a app.",id:j.id,o:0});
+    else if(!lab()&&j.st==="novo"&&!j.vistoLab&&minDesde(j.em)>=30) out.push({t:"warn",m:`O Milner ainda não recebeu: ${j.u}`,s:`Pedido enviado há ${tempoTxt(minDesde(j.em))} · a app do laboratório não abriu desde então`,id:j.id,o:1});
     if(!lab()&&j.st==="nova-data") out.push({t:"warn",m:`Milner propõe ${fmt(j.novaData)}`,s:who,id:j.id,o:1});
     if(j.falta) out.push({t:"crit",m:`Falta ${j.falta}`,s:who,id:j.id,o:0});
     if(j.st==="aceite"&&p){
@@ -745,12 +768,15 @@ function entrar(cred,r,bio){
 }
 
 /* ======================= Ecrã principal ======================= */
+function porEnviar(j){return SRV.dirty.has(j.id)||!!PEND.get()[j.id]}
+function recibo(j){if(lab())return "";if(porEnviar(j))return `<span class="rc rc-p" title="Ainda não chegou ao servidor">⏳ por enviar</span>`;
+  if(j.vistoLab)return `<span class="rc rc-v" title="Recebido pelo laboratório">✓✓</span>`;return `<span class="rc" title="Gravado no servidor · o laboratório ainda não abriu a app">✓</span>`}
 function jobRow(j,{accept=false,conf=false}={}){
   const e=estado(j),p=proxima(j)||ultima(j),hot=p&&aberto(j)&&j.st!=="pronto"&&!p.c&&diff(TODAY,p.d)<=1&&diff(TODAY,p.d)>=0;
   return `<button class="rowi" data-open="${j.id}">
     ${av(j.cl)}
     <span class="main"><div class="t">${esc(nomeC(j))}</div><div class="s">${p&&p.f==="prova"?`<span class="fase">Prova</span> `:""}${esc(tipoTxt(j))}${j.den?` · ${esc(j.den)}`:""}</div></span>
-    <span class="side"><span class="when ${hot?"hot":""}">${p?rel(p.d)+(p.h?" · "+p.h:""):"sem data"}</span>${accept?`<span class="pill" data-act="aceitar" data-id="${j.id}">Aceitar</span>`:conf?`<span class="pill" data-act="confirmar" data-id="${j.id}">Pode confirmar</span>`:tag(e)}</span>
+    <span class="side"><span class="when ${hot?"hot":""}">${p?rel(p.d)+(p.h?" · "+p.h:""):"sem data"}${recibo(j)}</span>${accept?`<span class="pill" data-act="aceitar" data-id="${j.id}">Aceitar</span>`:conf?`<span class="pill" data-act="confirmar" data-id="${j.id}">Pode confirmar</span>`:tag(e)}</span>
   </button>`;
 }
 function tilesDef(){
